@@ -19,6 +19,12 @@ uv run pytest -q
 VS Code 預覽：安裝「OCP CAD Viewer」，Python 直譯器選 `.venv`，執行 `src/assembly.py`。
 agent 的工作方式見 [CLAUDE.md](CLAUDE.md)。
 
+```sh
+uv run python tools/export_stl.py                   # 左右手都輸出
+uv run python tools/export_stl.py --hand left       # 只輸出左手
+uv run python tools/export_stl.py --hand right --ball-cup   # 右手，另加球杯
+```
+
 ## 目錄
 
 | 路徑 | 內容 |
