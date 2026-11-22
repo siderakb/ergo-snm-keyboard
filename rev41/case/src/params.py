@@ -330,11 +330,12 @@ BALL_CUP_GAP = 0.8                 # ball -> cup inner surface = steel ball prot
 BALL_CUP_WALL = 1.5
 BALL_CUP_RIM = 6.0                 # >= 5.2 for 0.5 to the walls; the pod is a straight tube (R_IN), so the cup only has to stay
                                    # inside BALL_POD_R_IN - BALL_POD_CLEAR; 6.0 keeps the top of the 60 deg seat bosses
-BEARING_POLAR = 60.0               # steel balls this far from the bottom pole (azimuths 0 / 120 / 240 from +u); 45 let the ball slip out
-                                   # between two balls (effective angle atan(0.5 tan 45) = 26.6 deg; 60 -> 40.9)
-# A second set of seats at BEARING_POLAR_ALT, turned 60 deg (azimuths 60 / 180 / 300), to try the other angle on the same
-# cup: fit the steel balls in one set or the other (user: 60 + 55).
-BEARING_POLAR_ALT = 55.0
+# Steel balls as (azimuth from +u, polar angle from the bottom pole). One ball faces -u (azimuth 180, down the thumb plate,
+# towards the thumb arm, where the ball slipped out with the gap there: user's test 2026-11-21), the other two uphill at
+# 60 / 300. The -u ball is as steep as the cup allows: the seat's bottom edge (radius 19.5 from the ball centre, the hole's
+# rim included) must keep 1.0 of wall to the cup's trim at BALL_POD_R_IN - BALL_POD_CLEAR: 59 leaves 1.1 (64 left 0.39 at
+# the rim, 67 none); the uphill pair is lower (55), tilting the triangle part way to level.
+BEARINGS = ((60.0, 55.0), (180.0, 59.0), (300.0, 55.0))
 BEARING_HOLE_D = 2.5               # TODO: press fit + glue, set from the test print
 BEARING_BOSS_D = 5.5
 # PMW3610 board under the cup: long side along u, FPC end uphill; B.Cu (lens) up against the cup's seat. The board is the

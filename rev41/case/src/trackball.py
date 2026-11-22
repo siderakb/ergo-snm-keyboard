@@ -50,19 +50,19 @@ def _box(a0, a1, b0, b1, w0, w1):
     return Pos((a0 + a1) / 2, (b0 + b1) / 2, w0) * Box(a1 - a0, b1 - b0, w1 - w0, align=MIN)
 
 
-def _seats(polar, azimuths):
-    p, r = np.radians(polar), R + params.BEARING_BALL_D / 2
-    return [np.array((r * np.sin(p) * np.cos(a), r * np.sin(p) * np.sin(a), -r * np.cos(p))) for a in np.radians(azimuths)]
+def _seats(seats):
+    """Ball-frame centres of steel balls touching the ball, from (azimuth, polar) pairs in degrees."""
+    r = R + params.BEARING_BALL_D / 2
+    out = []
+    for az, polar in seats:
+        a, p = np.radians(az), np.radians(polar)
+        out.append(np.array((r * np.sin(p) * np.cos(a), r * np.sin(p) * np.sin(a), -r * np.cos(p))))
+    return out
 
 
 def bearings():
     """Ball-frame centres of the three steel balls (touching the ball)."""
-    return _seats(params.BEARING_POLAR, (0, 120, 240))
-
-
-def alt_bearings():
-    """The second set of seats (BEARING_POLAR_ALT, in the gaps of the first)."""
-    return _seats(params.BEARING_POLAR_ALT, (60, 180, 300))
+    return _seats(params.BEARINGS)
 
 
 def pin_field():
@@ -126,7 +126,7 @@ def cup_local():
     """The cup in the ball frame."""
     r_in, r_out = R + params.BALL_CUP_GAP, R + params.BALL_CUP_GAP + params.BALL_CUP_WALL
     body = Sphere(r_out) + _seat_frame(r_out)
-    for p in bearings() + alt_bearings():
+    for p in bearings():
         body = body + Pos(*p) * Sphere(params.BEARING_BOSS_D / 2)
     r_keep = params.BALL_POD_R_IN - params.BALL_POD_CLEAR    # nothing above the rim, nothing outside the pod's wall
     body = body & (Pos(0, 0, W_POD_IN - 1.0) * Cylinder(r_keep, -params.BALL_CUP_RIM - W_POD_IN + 1.0, align=MIN))
@@ -135,7 +135,7 @@ def cup_local():
     c = params.LENS_WINDOW_CLEAR
     body = body - _box(-lu / 2 - c, lu / 2 + c, -lv / 2 - c, lv / 2 + c, W_SEAT - 1.0, 0.0)   # the sensor sees the ball
     body = body - _box(*pin_field(), W_SEAT - 1.0, W_SEAT + 2.0)                                # U1 pins on B.Cu
-    for p in bearings() + alt_bearings():      # blind seat: the steel ball sits on its bottom, touching the ball
+    for p in bearings():      # blind seat: the steel ball sits on its bottom, touching the ball
         k = p / np.linalg.norm(p)
         body = body - Location(Plane(origin=tuple(p - k * 2.0), z_dir=tuple(k))) * Cylinder(params.BEARING_HOLE_D / 2, 2.0 + params.BEARING_BALL_D / 2, align=MIN)
     for a, b in board_holes():

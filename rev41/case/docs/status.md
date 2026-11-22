@@ -1,6 +1,6 @@
 # 進度與待辦
 
-更新：2026-10-23（P0 完成；手性與拇指區已建模）
+更新：2026-11-14（外殼零件已用 SolidCraft 原生重畫）
 
 ## 已完成（P0 基礎建設）
 - `tools/setup.py`、`tools/export_step.py`：可重現的 STEP 匯出（manifest + 雜湊，過期才重匯）。
@@ -21,6 +21,44 @@
 - 上蓋 8 根、球杯 4 根螺絲柱改用六角孔（`geometry.standoff_pocket`）。check 通過；pytest 111/112，唯一的失敗是右手凸字測試（`test_label_is_raised...[right]`），修改前就會失敗。
 - 球杯 4 根螺絲柱改成從外側水平滑入插槽的六角銅柱（`trackball._screw_post`，見 decisions）。打樣校正 `STANDOFF_POCKET_CLEAR`（球杯槽無擠壓肋）。
 - 待打樣：`STANDOFF_POCKET_CLEAR`、`STANDOFF_RIB_INTERF` 要用 coupon 校正；靠 PCB 那側壁厚只有 0.86–1.06。
+
+## SolidCraft 原生模型（2026-11-14）
+外殼零件全部用 SolidCraft 原生特徵重畫；KiCad PCB 與 PMW3610 板仍是 STEP。檔案在 `build/solidcraft/{left,right}/`，
+產生批次的腳本在 `build/solidcraft/scripts/`（`gen_ph` 佔位件、`gen_door` 電池門、`gen_bottom` 底殼（右手含 pod）、
+`gen_top` 上蓋、`gen_tb` 軌跡球；`ctx`/`sck`/`feetlib` 為共用）。`build/` 不進 git。
+
+| 零件 | SolidCraft（mm³） | build123d（mm³） | 差異 |
+| :--- | ---: | ---: | :--- |
+| 佔位件（左、右） | 27617.25 | 27617.25 | 一致 |
+| 電池門（左、右） | 5661.23 | 5661.23 | 一致 |
+| 底殼 左 | 34809.55 | 34798.48 | +0.03 %：凸字用 Arial Bold（字高換算 0.716） |
+| 底殼 右 | 39724.26 | 39713.19 | +0.03 %：同上 |
+| 上蓋 左 | 30818.52 | 30885.13 | −0.22 %：拇指區牆在面內偏移（見 decisions） |
+| 上蓋 右 | 31204.44 | 31271.08 | −0.21 %：同上 |
+| 球杯 | 3401.20 | 3401.20 | 一致 |
+| 球、鋼珠、感測器方塊 | — | — | 一致 |
+
+- 每個零件都是單一實體。輔助實體（`Floor0`、`FloorIn`、`FloorOut`、`Zone`）已隱藏，不屬於零件。
+- 與 build123d 的其他差異：
+  - 底殼邊緣肋的內側用 shapely 多邊形，和 build123d 相同。
+  - 右手 pod 內側用拇指臂兩道直牆之間的板塊裁切；在 pod 的範圍內，這和外框稜柱相同。
+  - `Zone`（腳柱裁切範圍）沒有加上 pod 外殼；只影響外框外的腳柱，目前沒有這種腳柱。
+  - 孔壁省略了「最小壁厚」開運算（只差 0.01 mm³）。
+- 右手底殼的外框稜柱是由左手的稜柱鏡像而來。右手上蓋則直接畫成逆時針迴圈，沒有鏡像。
+- SMLib 的經驗（批次腳本都已照做）：
+  - 圓柱要用草圖畫圓，讓接縫避開切割面。
+  - 兩個運算元不要留下共面或幾乎重合的面。
+  - 實體被切成兩塊後會多出「名稱 (1)」，合併時要一併列入。
+  - 先做所有切除，再做合併。
+- 待辦：
+  - 用原生零件組合左右手的組裝檔（`assembly_left.sc` 目前仍是 build123d 的 STEP）。
+  - 決定 .sc 與腳本要不要進 git。若要，MCP 需要加 `--allow-path` 指到那個資料夾。
+
+### 測試（2026-11-17）
+
+- `tests/test_solidcraft.py`：每個 `.sc` 用 `solidcraft-cli eval` 量測，比對 build123d 的體積和 bbox（期望值在 `tests/solidcraft_expected.json`，由 `src/solidcraft/scripts/targets.py` 產生；上蓋容差 0.4 %、底殼 bbox 0.2 mm，原因見上）。
+- `tests/test_solidcraft_assembly.py`：組裝路徑干涉。先把各零件匯成 STEP，每個取樣點一次 `solidcraft-cli run`（匯入、沿路徑退後 t、`inspect.interference`），取樣間距 2 mm，約 3 分鐘。涵蓋：球杯組（杯、感測板、感測零件）沿 pod 軸從上方放入底殼、三顆鋼珠沿各自座孔軸從球腔放入、球沿 pod 軸放入、上蓋（連同核心板）垂直蓋上底殼；另有一個擋塊的負向測試確認測得到干涉。結果：球杯、鋼珠、球通過；上蓋垂直蓋下最後 3.5 mm 與底殼有 0.2–1 mm³ 的小干涉（左手 x=112.6, y=-111, z=-15，右手鏡像）、數個取樣點 SMLib 布林失敗，標成 xfail，還沒查是設計卡點或接近貼合面的核心誤差。
+- 只測直線路徑和單點取樣；沒有涵蓋電池門、螺絲、銅柱滑入槽（銅柱沒有原生模型）。
 
 ## 尚未涵蓋的檢查
 - 最小孔徑、最小凸字等需要特徵辨識的 JLC 規則（目前靠設計時遵守 `params.py`）。
@@ -318,3 +356,10 @@ TODO: `SLIDE_SW_TRAVEL` and the handle position from the SK12D07 drawing; USB pl
 - Changed: `PLATE_SIDE_CLEAR` 0.2 -> 0.3 (0.4 would leave the ball cup 0.26 from the arm plate), `BATTERY_POCKET_CLEAR` 0.3 -> 0.4, new `BOTTOM_SCREW_CLEAR_D` 3.0 (bottom plate and pod; the top case keeps 2.8), `PMW3610_WD_TOL` 0.3 (more shims), rib comment.
 - Not changed: `BALL_POD_CLEAR` 0.5 (the pod's outer face is flush with the arm walls through it), ribs 1.5, label size 4.5.
 - TODO: warpage of the 168 x 141 plate with the solid Ø8 feet (consider hollowing them); embossed text legibility on the grainy surface (maybe size 5.5); parts are not registered in `parts/` with material "mjf", so check.py applies no per-material rules to them; fit coupon in PA12S-HP.
+
+## Trackball steel balls re-aimed (2026-11-22)
+- The ball slipped out towards the thumb arm (-u): the old set (0 / 120 / 240 at 60) had its gap there. Now `BEARINGS` (azimuth,
+  polar): 60/55, 180/59, 300/55: one ball faces -u (user's picture), as steep as keeps 1.0 of wall between the seat's bottom rim and the cup trim (59 leaves 1.1; 64 left 0.39 at the rim, the planned 67 none), the uphill pair lower. Limits towards -u: tan 59 = 1.66 (plate normal), was 0.87; towards the desk not recomputed (0.97 at 64).
+- The backup set (`BEARINGS_ALT`, `alt_bearings()`) is removed.
+- Bearings instead of static balls: shelved, see `trackball_bearings.md`. Try ceramic / ruby Ø2.5 balls first (smoothness).
+

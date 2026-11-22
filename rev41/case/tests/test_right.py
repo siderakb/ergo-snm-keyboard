@@ -78,28 +78,40 @@ def test_door_matches_the_left_one():
     assert batterydoor.door("right").volume == pytest.approx(batterydoor.door("left").volume, rel=1e-4)
 
 
+def test_seat_bottom_rim_keeps_a_wall_to_the_cup_trim():
+    """The hole's bottom edge (not just its axis) stays >= 1.0 from the cylinder the cup is trimmed to."""
+    r_keep = params.BALL_POD_R_IN - params.BALL_POD_CLEAR
+    for c in trackball.bearings():
+        k = c / np.linalg.norm(c)
+        e1 = np.cross((0, 0, 1), k)
+        e1 /= np.linalg.norm(e1)
+        e2 = np.cross(k, e1)
+        for t in np.linspace(0, 2 * np.pi, 360):
+            q = c + params.BEARING_BALL_D / 2 * k + params.BEARING_HOLE_D / 2 * (np.cos(t) * e1 + np.sin(t) * e2)
+            assert r_keep - np.hypot(q[0], q[1]) >= 1.0 - 1e-6
+
+
+def test_ball_escape_is_hardest_towards_the_thumb_arm():
+    """One steel ball faces -u (down the thumb plate, the collar's open side), and it is the steepest."""
+    (az, polar), = [s for s in params.BEARINGS if abs(((s[0] - 180) + 180) % 360 - 180) < 1e-6]
+    assert polar == max(pl for _, pl in params.BEARINGS)
+
+
 def test_ball_rests_on_three_steel_balls_and_clears_the_cup(right_case):
     centres = trackball.bearings()
     assert len(centres) == 3
     for p in centres:
         assert np.linalg.norm(p) == pytest.approx(params.BALL_D / 2 + params.BEARING_BALL_D / 2)       # touching the ball
-        assert np.degrees(np.arccos(-p[2] / np.linalg.norm(p))) == pytest.approx(params.BEARING_POLAR)
+    for p, (az, polar) in zip(centres, params.BEARINGS):
+        assert np.degrees(np.arccos(-p[2] / np.linalg.norm(p))) == pytest.approx(polar)
+        assert np.degrees(np.arctan2(p[1], p[0])) % 360 == pytest.approx(az % 360)
     assert right_case["cup"].distance_to(trackball.ball()) == pytest.approx(params.BALL_CUP_GAP, abs=0.05)
-
-
-def test_second_seat_set_is_in_the_gaps_of_the_first(right_case):
-    alt = trackball.alt_bearings()
-    assert len(alt) == 3
-    for p in alt:
-        assert np.linalg.norm(p) == pytest.approx(params.BALL_D / 2 + params.BEARING_BALL_D / 2)
-        assert np.degrees(np.arccos(-p[2] / np.linalg.norm(p))) == pytest.approx(params.BEARING_POLAR_ALT)
-        az = np.degrees(np.arctan2(p[1], p[0])) % 360
-        assert min(abs(((az - a) + 180) % 360 - 180) for a in (0, 120, 240)) == pytest.approx(60.0)    # midway between
-        ball = trackball.loc() * Pos(*p) * Sphere(params.BEARING_BALL_D / 2)
-        assert analysis.interference_volume(right_case["cup"], ball) < 1e-6                         # the seat is open
+    for p in centres:                                                  # open seats with >= 1.0 of wall behind the bottom
         k = p / np.linalg.norm(p)
-        behind = trackball.to_case(*(p + 2.0 * k))                     # past the seat bottom, outside the shell: the boss
-        assert right_case["cup"].is_inside(tuple(behind))
+        ball = trackball.loc() * Pos(*p) * Sphere(params.BEARING_BALL_D / 2)
+        assert analysis.interference_volume(right_case["cup"], ball) < 1e-6
+        bottom = p + params.BEARING_BALL_D / 2 * k
+        assert right_case["cup"].is_inside(tuple(trackball.to_case(*(bottom + 0.95 * k))))
 
 
 def test_cup_and_board_go_into_the_pod_from_above():
