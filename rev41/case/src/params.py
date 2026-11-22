@@ -140,7 +140,9 @@ TACTILE_BUMP_D = 3.0
 TACTILE_BUMP_H = 0.8
 TACTILE_BUMP_GAP = 2.5
 TACTILE_BUMPS = {"left": (("usb_J9", "below"), ("switch_SW2", "+x")), "right": (("usb_J9", "below"), ("switch_SW1", "-x"))}
-SLIDE_SW_TRAVEL = 3.0      # handle travel between the two positions (TODO confirm from the SK12D07 drawing)
+SWITCH_RECESS_D = 1.0      # chamfered dish round the switch opening: depth into the wall (the bought handle is too short to stand proud)
+SWITCH_RECESS_M = 2.0      # ... and how far past the opening's edge it reaches at the outer face
+SLIDE_SW_TRAVEL = 3.0     # handle travel between the two positions (TODO confirm from the SK12D07 drawing)
 # Screw posts in the free corners between the PCB outlines and the case wall: Ø7.8 so the wall around the
 # old 3.8 mm nut pocket was 2.0 mm (JLC SLA wall for parts of 100-200 mm); the posts run down to the bottom plate, the hex
 # standoff (STANDOFF_*) sits in the post's lower end, the M2.5 x 6 screw comes up through the plate.

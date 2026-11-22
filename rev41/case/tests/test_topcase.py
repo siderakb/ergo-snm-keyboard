@@ -180,6 +180,8 @@ def test_tactile_dots_mark_the_middle_usb_and_the_switch_on_the_wall_outside(han
         assert wall.is_inside((cx, b.max.Y - 0.3, cz)) and not wall.is_inside((cx, b.max.Y + 0.05, cz))   # proud of the face
         for other in cuts.values():
             assert analysis.interference_volume(dome, other) < 1e-6
+        for recess in topcase.switch_recess(hand):                  # and not eaten by the switch's chamfered dish
+            assert analysis.interference_volume(dome, recess) < 1e-6
 
 
 def test_usb_wall_openings_have_rounded_corners_like_the_receptacle_shell():

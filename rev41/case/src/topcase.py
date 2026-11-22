@@ -9,6 +9,7 @@ only, the walls stay as on the left).
 """
 
 import functools
+import math
 
 import numpy as np
 from shapely.geometry import LineString, MultiPoint, Point, Polygon
@@ -273,6 +274,29 @@ def wall_openings(hand):
     return list(_opening_cuts(hand).values()) + led_wall_holes(hand)
 
 
+def switch_recess(hand):
+    """Chamfered dish round the slide-switch opening on the +Y wall's outer face: it starts at the opening's edge
+    SWITCH_RECESS_D inside the outer face and slopes out to SWITCH_RECESS_M beyond the opening at the outer face (no flat
+    floor), so a short handle still stands proud of the surface it sits in. Grown the same on all four sides."""
+    from shapely.geometry import LineString
+
+    out = []
+    for label, cut in _opening_cuts(hand).items():
+        if not label.startswith("switch_"):
+            continue
+        b = cut.bounding_box()
+        cx, cz = (b.min.X + b.max.X) / 2, (b.min.Z + b.max.Z) / 2
+        outer = outline.case_outline_polygon(hand)
+        ymax = outer.intersection(LineString([(cx, -1000), (cx, 1000)])).bounds[3]      # outer face of the +Y wall
+        d, m = params.SWITCH_RECESS_D, params.SWITCH_RECESS_M
+        # section of the opening at the depth where the slope starts, extruded outwards (+Y) with a growing taper
+        face = Plane(origin=(cx, ymax - d, cz), x_dir=(1, 0, 0), z_dir=(0, 1, 0)) * Face(Wire.make_polygon(
+            [(-b.size.X / 2, -b.size.Z / 2), (b.size.X / 2, -b.size.Z / 2), (b.size.X / 2, b.size.Z / 2),
+             (-b.size.X / 2, b.size.Z / 2)], close=True))
+        out.append(Solid.extrude_taper(face, (0, d + 1.0, 0), -math.degrees(math.atan2(m, d))))
+    return out
+
+
 def tactile_bumps(hand):
     """Small domes on the outer face of the +Y wall that mark the USB-C and switch openings by touch: a spherical cap
     TACTILE_BUMP_D wide and TACTILE_BUMP_H high, centre TACTILE_BUMP_GAP from the opening's edge, lined up with the
@@ -291,12 +315,13 @@ def tactile_bumps(hand):
             continue
         b = cuts[label].bounding_box()
         x, z = (b.min.X + b.max.X) / 2, (b.min.Z + b.max.Z) / 2
+        gap = params.TACTILE_BUMP_GAP + (params.SWITCH_RECESS_M if label.startswith("switch_") else 0.0)   # outside the dish
         if where == "below":
-            z = b.min.Z - params.TACTILE_BUMP_GAP
+            z = b.min.Z - gap
         elif where == "+x":
-            x = b.max.X + params.TACTILE_BUMP_GAP
+            x = b.max.X + gap
         else:
-            x = b.min.X - params.TACTILE_BUMP_GAP
+            x = b.min.X - gap
         y = outer.intersection(LineString([(x, -1000), (x, 1000)])).bounds[3]                 # outer face of the +Y wall
         dome = Pos(x, y + h - radius, z) * Sphere(radius)
         keep = Pos(x, y + (h + 1.0 - 0.1) / 2, z) * Box(2 * radius, h + 1.0 + 0.1, 2 * radius)    # outside the face, 0.1 into it
@@ -323,7 +348,7 @@ def walls(hand):
     shell = outline.plan_prism(hand, ring) & _under(hand, 0.0) - below_floor(hand, -params.BOTTOM_RECESS, pod=False)
     shell = shell + thumb_ledge(hand) + wall_corner_fill(hand)
     cuts, ribs = pockets(hand)
-    for c in cuts + wall_openings(hand) + screw_counterbores(hand):
+    for c in cuts + wall_openings(hand) + switch_recess(hand) + screw_counterbores(hand):
         shell = shell - c
     for r in ribs:                                   # crush ribs where a pocket overlaps the wall
         shell = shell + (r & outline.plan_prism(hand, outline.case_outline_polygon(hand).difference(
