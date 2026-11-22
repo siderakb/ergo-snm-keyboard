@@ -101,7 +101,16 @@ def top_regions(hand):
         if label.startswith("switch_"):                                  # B.Cu, no courtyard in the footprint
             bb = shape.bounding_box()
             extra.append(box(bb.min.X, bb.min.Y, bb.max.X, bb.max.Y))
-    return tuple(_regions(hand, params.CORE_SUPPORT_TOP_ZONES, "B.Cu", extra))
+    sw = unary_union(extra[1:])
+    out = []
+    for p in _regions(hand, params.CORE_SUPPORT_TOP_ZONES, "B.Cu", extra):
+        if p.distance(sw) < params.CORE_SUPPORT_CLEAR + 0.1:
+            # the boss beside the slide switch: the PCB goes in tilted, so keep only CORE_SUPPORT_TOP_Y_MAX on the -Y
+            # side, cut back away from the switch (towards -Y)
+            x0, y0, x1, y1 = p.bounds
+            p = p.intersection(box(x0 - 1, y0 - 1, x1 + 1, y0 + params.CORE_SUPPORT_TOP_Y_MAX))
+        out.append(p)
+    return tuple(out)
 
 
 @functools.lru_cache(maxsize=None)

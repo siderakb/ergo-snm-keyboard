@@ -49,6 +49,7 @@ CORE_SUPPORT_GAP = 0.2
 CORE_SUPPORT_CLEAR = 0.5
 CORE_SUPPORT_MIN_W = 2.0       # thinner parts of a boss region are dropped
 CORE_SUPPORT_MIN_AREA = 8.0
+CORE_SUPPORT_TOP_Y_MAX = 2.5   # top boss beside the slide switch: max Y thickness, kept on its -Y side (the core board is slid in tilted)
 CORE_SUPPORT_TOP_ZONES = ((130.0, 48.0, 145.0, 62.0), (159.8, 48.0, 175.0, 62.0))
 CORE_SUPPORT_BOTTOM_ZONES = (
     (130.0, 56.0, 145.0, 61.5), (159.8, 56.0, 175.0, 61.5),       # +Y end, beside the USB-C / switch footprints
@@ -220,7 +221,7 @@ THUMB_FOOT = 3             # index in FEET_LEFT; the right hand puts this foot u
 # THUMB_LEDGE_W past the wall's inner face, under the thumb PCB edge: the small thumb board goes in tilted past it.
 THUMB_LEDGE_W = 2.0
 THUMB_LEDGE_LEN = 10.0
-THUMB_LEDGE_GAP = 0.3                # to the thumb PCB underside
+THUMB_LEDGE_GAP = 0.3               # to the thumb PCB underside
 SUPPORT_HOLES = ("H2", "H3", "H4")
 PILLAR_D = 5.0
 PILLAR_TOP_Z = -(HOTSWAP_SOCKET_PROTRUSION + 0.5)
